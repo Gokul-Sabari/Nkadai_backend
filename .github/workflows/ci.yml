@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, test, production]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  promotion:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check promotion path
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.head_ref }}
+          SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+        run: |
+          case "$BASE:$SAME_REPO:$HEAD" in
+            dev:*|test:true:dev|production:true:test|production:true:hotfix/*) echo "Allowed" ;;
+            *) echo "::error::$HEAD cannot be merged into $BASE"; exit 1 ;;
+          esac
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  docker:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t api:ci .
+      - name: Smoke test
+        run: |
+          docker run -d --name api -p 3000:3000 api:ci
+          curl --fail --retry 10 --retry-delay 2 --retry-all-errors http://localhost:3000/health || { docker logs api; exit 1; }
