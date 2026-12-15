@@ -1,7 +1,10 @@
 node_modules/
+src/generated/
 dist/
 coverage/
 .env
 .env.*
 !.env.example
 *.log
+tmp/
+load-results/

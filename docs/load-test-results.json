@@ -1,0 +1,20 @@
+{
+  "scenario": "HEALTH_ONLY_NO_DATABASE",
+  "total": 1000000,
+  "concurrency": 100,
+  "durationSeconds": 218.3129542,
+  "requestsPerSecond": 4580.580221015579,
+  "statuses": {
+    "200": 1000000
+  },
+  "networkErrors": 0,
+  "errorRate": 0,
+  "latencyMs": {
+    "p50": 20.671,
+    "p95": 29.903,
+    "p99": 44.543
+  },
+  "runtime": "v22.23.5",
+  "date": "2026-12-15",
+  "scope": "Local HTTP health endpoint only; 100 concurrent clients, no database or ERP work; not a production capacity guarantee."
+}

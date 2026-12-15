@@ -1,0 +1,10 @@
+{
+  "storefronts": [
+    { "slug": "nkadai", "name": "Nkadai", "isActive": false, "legacyBrandIds": [], "legacyProductGroupIds": [] },
+    { "slug": "mobite", "name": "Mobite", "isActive": false, "legacyBrandIds": [], "legacyProductGroupIds": [] },
+    { "slug": "cerelia", "name": "Cerelia", "isActive": false, "legacyBrandIds": [], "legacyProductGroupIds": [] }
+  ],
+  "products": [],
+  "listings": [],
+  "combos": []
+}
