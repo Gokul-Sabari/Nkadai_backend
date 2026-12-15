@@ -1,5 +1,34 @@
 # express-ts-api
 
+Current v2 implementation: [scalable backend, all APIs, additive migrations, seed procedure and ERP worker contract](docs/scalable-backend.md). New code adds brand preferences, curated catalogue administration, expiring subtotal quotes and durable idempotent order requests. ERP placement requires a configured gateway. TLS certificate validation blocked the configured database connection during implementation; migration/seed execution is pending. Earlier design notes below describe the original scope; the v2 guide is authoritative for current features.
+
+Combo pricing: the website charges `Combo.price` once per combo. Purchased component allocations are stored separately for ERP billing and must total the charged price exactly. See [one-price combo table design and examples](docs/combo-pricing.md). The previously generated PDF predates these allocation columns; the linked design and Prisma schema are current.
+
+## SQL Server ecommerce extension and Swagger
+
+Use Node 24. Existing dbo.tbl_Product_Master, dbo.tbl_Users, dbo.tbl_Brand_Master and dbo.tbl_Product_Group remain unchanged. New tables all have the tbl_ec_ prefix. See the [Prisma schema](prisma/schema.prisma) and [full table design, legacy joins, storefront/domain model and OTP/session flow](docs/database-design.md).
+
+```powershell
+# Preserve an existing .env; configure it locally if absent.
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+npm ci
+npm run dev
+```
+
+Swagger: http://localhost:3000/docs. OpenAPI: http://localhost:3000/openapi.json.
+
+The migration is a reviewable additive script for NEW ecommerce tables only. It has NOT been deployed. Review existing migration history, new table-name collisions and legacy logical-ID uniqueness before deployment. Do not run prisma db push or prisma migrate dev against the shared ERP database: its tables are deliberately outside this managed schema. Use a DBA-reviewed additive migration or npm run db:deploy after review. Future migrations must target only tbl_ec_ tables. Generate the Prisma client after schema edits with npm run prisma:generate.
+
+After the new tables are deployed, npm run db:seed explicitly inserts only flavour reference data. It never creates products, fake customers, orders, ERP users or ERP master rows. Storefront/catalogue onboarding requires actual legacy product IDs and curated taste data; no demo identity or catalogue is seeded.
+
+Catalogue reads require a storefrontId query parameter. Private profile, review and fusion endpoints now require a WhatsApp-verified bearer session; any supplied userId/storefrontId must match that session. GET /api/me, /api/me/profile, /api/me/orders and /api/me/creations derive ownership from the session. See [account portal setup, provider contract, corrected calculations and remaining ERP dependencies](docs/account-portal.md). WhatsApp delivery requires a configured HTTPS gateway adapter; no provider or live checkout has been connected.
+
+Merchant combos are single priced catalogue items composed of multiple products. `GET /api/combos?storefrontId=YOUR_STORE_ID` lists published bundles with their components and calculated nutrition; ordinary products remain at `/api/products`. Orders support either a single product or a combo on each line. Purchased combo components and taste/flavour snapshots belong in `tbl_ec_order_item_components`; checkout must capture these atomically. A whole-combo review counts once using those snapshots. Combo administration, checkout and stock reservation are not implemented. See the combo section in the design document.
+
+Placed orders MUST reuse `tbl_Sales_Whats_up_Order_Gen_Info` and `tbl_Sales_Whats_up_Order_Stock_Info`. New `tbl_ec_order_erp_links` and `tbl_ec_order_erp_line_links` associate store/customer/combo records with those existing sales records. Expense detail/master tables are optional and used only for applicable charges or discounts. Combo sales expand to actual ERP component stock rows. No ERP tables were changed and no sales records were inserted. The placement transaction/ERP numbering and totals reconciliation still need implementation; the [overall connectivity diagram](docs/database-connectivity.md) and design document describe the required flow.
+
+Optional local database: docker compose up -d db, then create nkadai using sqlcmd before deploying the reviewed migration. Docker is unnecessary for an existing SQL Server installation. The runtime image omits the Prisma CLI, so deploy migrations separately from a checkout with development dependencies. Local TLS can use a self-signed certificate with an explicit trust setting; production should use a trusted certificate. Never commit credentials.
+
 ## Run locally
     npm ci
     npm run dev      # http://localhost:3000/health
