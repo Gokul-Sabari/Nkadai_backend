@@ -7,7 +7,15 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "tsx watch src/server.ts",
+    "docs:api": "node scripts/export-erp-api.mjs",
+    "shopify:check": "tsx scripts/shopify.ts check",
+    "shopify:register": "tsx scripts/shopify.ts register",
+    "shopify:backfill": "tsx scripts/shopify.ts backfill",
+    "shopify:status": "tsx scripts/shopify.ts status",
+    "shopify:retry-dead": "tsx scripts/shopify.ts retry-dead",
+    "shopify:worker": "tsx src/shopify-worker.ts",
+    "shopify:worker:start": "node dist/shopify-worker.js",
+    "dev": "tsx watch --include .env src/server.ts",
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/server.js",
     "lint": "eslint .",

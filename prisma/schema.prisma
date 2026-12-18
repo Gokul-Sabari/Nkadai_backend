@@ -7,6 +7,24 @@ datasource db {
   provider = "sqlserver"
 }
 
+// Durable Shopify inbox. A revision prevents an in-flight worker losing a new event.
+model ShopifyOrderSync {
+  shop           String   @db.VarChar(100)
+  orderId        String   @db.VarChar(100)
+  revision       Int      @default(1)
+  state          String   @default("PENDING") @db.VarChar(20)
+  attempts       Int      @default(0)
+  availableAt    DateTime @default(now())
+  leaseToken     String?  @db.VarChar(64)
+  leaseExpiresAt DateTime?
+  snapshotJson   String?  @db.NVarChar(Max)
+  lastError      String?  @db.VarChar(60)
+  syncedAt       DateTime?
+  @@id([shop, orderId])
+  @@index([state, availableAt])
+  @@map("tbl_ec_shopify_order_sync")
+}
+
 // Only NEW tbl_ec_* tables are managed here. Legacy ERP tables deliberately stay
 // outside Prisma Migrate: no primary keys were found; uniqueness is unverified.
 model Storefront {
@@ -160,6 +178,7 @@ model Product {
   legacyProductId BigInt              @unique
   slug            String              @unique @db.NVarChar(200)
   name            String              @db.NVarChar(200)
+  description     String?             @db.NVarChar(4000)
   sweet           Float
   hot             Float
   salt            Float

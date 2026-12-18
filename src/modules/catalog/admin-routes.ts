@@ -1,3 +1,4 @@
+import { masterQuery, masterProduct, readMasterProducts } from './erp-products.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { getDb } from '../../db.js';
@@ -7,11 +8,46 @@ import { id, productInput, listingInput, comboInput, storefrontInput } from './c
 import { upsertCombo, upsertProduct, upsertStorefront } from './admin-service.js';
 import { invalidateProfiles } from '../profiles/service.js';
 import { AppError } from '../../platform/errors.js';
+import { nextCursor, pageQuery } from '../../platform/pagination.js';
 
 export const adminRoutes = Router();
 adminRoutes.use(requireAdmin);
 adminRoutes.post('/storefronts', async (req, res) => { res.status(201).json(await upsertStorefront(storefrontInput.parse(req.body))); });
 adminRoutes.put('/products', async (req, res) => { res.json(await upsertProduct(productInput.parse(req.body))); });
+adminRoutes.patch('/products/:id/description', async (req, res) => {
+  const productId = id.parse(req.params.id);
+  const input = z.object({ description: z.string().trim().max(4000).nullable() }).strict().parse(req.body);
+  const result = await getDb().product.updateMany({ where: { id: productId }, data: input });
+  if (!result.count) throw new AppError(404, 'PRODUCT_NOT_FOUND', 'Product profile was not found');
+  catalogCache.clear();
+  res.json({ id: productId, ...input });
+});
+adminRoutes.get('/erp/products', async (req, res) => {
+  const { limit, cursor, brandId, packId, posBrandId } = masterQuery.parse(req.query);
+  const rows = await readMasterProducts(limit + 1, cursor, brandId, undefined, packId, posBrandId);
+  res.json({ items: rows.slice(0, limit).map(masterProduct),
+    nextCursor: rows.length > limit ? rows[limit - 1].legacyProductId.toString() : null });
+});
+adminRoutes.get('/orders', async (req, res) => {
+  const storefrontId = id.parse(req.query.storefrontId);
+  const userId = id.optional().parse(req.query.userId);
+  const status = z.enum(['ERP_PENDING', 'PLACED', 'COMPLETED', 'CANCELLED']).optional().parse(req.query.status);
+  const { page, limit, cursor } = pageQuery.parse(req.query);
+  const rows = await getDb().order.findMany({ where: { storefrontId, ...(userId ? { userId } : {}), ...(status ? { status } : {}),
+    ...(cursor ? { OR: [{ createdAt: { lt: new Date(cursor.createdAt) } }, { createdAt: new Date(cursor.createdAt), id: { lt: cursor.id } }] } : {}),
+  }, skip: (page - 1) * limit, take: limit + 1, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], include: { items: true } });
+  res.json({ items: rows.slice(0, limit), nextPage: !cursor && rows.length > limit ? page + 1 : null,
+    nextCursor: rows.length > limit ? nextCursor(rows[limit - 1]) : null });
+});
+adminRoutes.get('/orders/:id', async (req, res) => {
+  const orderId = id.parse(req.params.id);
+  const storefrontId = id.parse(req.query.storefrontId);
+  const order = await getDb().order.findFirst({ where: { id: orderId, storefrontId }, include: {
+    items: { include: { review: true, components: true } }, erpLink: { include: { lines: true } },
+  } });
+  if (!order) throw new AppError(404, 'ORDER_NOT_FOUND', 'Order was not found');
+  res.json({ ...order, erpLink: order.erpLink ? { ...order.erpLink, legacyPreOrderId: order.erpLink.legacyPreOrderId.toString() } : null });
+});
 adminRoutes.put('/storefronts/:storefrontId/products/:productId', async (req, res) => {
   const storefrontId = id.parse(req.params.storefrontId), productId = id.parse(req.params.productId);
   const data = listingInput.parse(req.body);
