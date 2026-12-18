@@ -15,7 +15,7 @@ describe('ERP preservation', () => {
     for (const entry of readdirSync(root, { withFileTypes: true }).filter(entry => entry.isDirectory())) {
       const sql = readFileSync(new URL(`${entry.name}/migration.sql`, root), 'utf8');
       const touched = [...sql.matchAll(/(?:CREATE TABLE|ALTER TABLE|REFERENCES|ON)\s+\[dbo\]\.\[([^\]]+)\]/gi)].map(match => match[1]);
-      expect(touched.every(name => name.startsWith('ec_'))).toBe(true);
+      expect(touched.every(name => /^(?:tbl_)?ec_/.test(name))).toBe(true);
       expect(sql).not.toMatch(/\b(?:DROP TABLE|TRUNCATE|DELETE FROM)\s+/i);
     }
   });
@@ -29,8 +29,11 @@ describe('ERP preservation', () => {
       expect(to).toBe(`tbl_${from.split('.').at(-1)}`);
     }
     const mapped = [...read('schema.prisma').matchAll(/@@map\("([^"]+)"\)/g)].map(match => match[1]);
-    expect(mapped).toHaveLength(27);
+    expect(mapped).toHaveLength(28);
     const renamed = new Set(renames.map(([, to]) => to));
-    expect(mapped.every(name => name.startsWith('tbl_ec_') && renamed.has(name))).toBe(true);
+    // Tables introduced after the rename migration are created under their final names.
+    const shopifySql = read('migrations/202612170001_shopify_sync/migration.sql');
+    const created = new Set([...shopifySql.matchAll(/CREATE TABLE\s+\[dbo\]\.\[([^\]]+)\]/gi)].map(match => match[1]));
+    expect(mapped.every(name => name.startsWith('tbl_ec_') && (renamed.has(name) || created.has(name)))).toBe(true);
   });
 });
