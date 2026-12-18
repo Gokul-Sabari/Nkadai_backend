@@ -48,4 +48,3 @@ export async function readMasterProducts(limit: number, cursor?: string, brandId
     ORDER BY m.Product_Id
   `);
 }
-
