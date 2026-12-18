@@ -8,6 +8,8 @@ import { bulkhead, isDraining, metrics, requestContext, requireAdmin } from './p
 import { config } from './platform/config.js';
 import { AppError, errorCode } from './platform/errors.js';
 import { BoundedCache } from './platform/cache.js';
+import { shopifyWebhooks } from './modules/shopify/webhooks.js';
+import { shopifyRoutes } from './modules/shopify/routes.js';
 
 export const app = express();
 const readinessCache = new BoundedCache(1);
@@ -15,9 +17,11 @@ const readinessCache = new BoundedCache(1);
 app.disable('x-powered-by');
 app.use(requestContext);
 app.use('/api', bulkhead(config.MAX_INFLIGHT_REQUESTS));
+app.use('/webhooks/shopify', shopifyWebhooks);
 app.use(express.json({ limit: '64kb' }));
 app.use('/api', (_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 app.use('/api/auth', auth);
+app.use('/api/admin/shopify', shopifyRoutes);
 
 app.get('/health', (_req, res) => {
   res.json({ status: 'ok' });

@@ -29,9 +29,9 @@ describe('documentation and validation without a database', () => {
     const res = await request(app).post('/api/fusions').set('Content-Type', 'application/json').send('{');
     expect(res.status).toBe(400);
   });
-  it('requires a storefront before reading customer data or the catalogue', async () => {
-    expect((await request(app).get('/api/products')).status).toBe(400);
-    expect((await request(app).get('/api/combos')).status).toBe(400);
+  it('validates catalogue limits and requires a storefront for legacy customer data', async () => {
+    expect((await request(app).get('/api/products?limit=101')).status).toBe(400);
+    expect((await request(app).get('/api/combos?limit=101')).status).toBe(400);
     expect((await request(app).get('/api/users/customer/profile')).status).toBe(400);
   });
 });
