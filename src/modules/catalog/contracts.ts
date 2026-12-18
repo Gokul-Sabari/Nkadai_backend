@@ -7,6 +7,7 @@ const score = z.number().min(0).max(10);
 export const productInput = z.object({
   legacyProductId: z.string().regex(/^[1-9]\d{0,18}$/).refine(v => BigInt(v) <= 9223372036854775807n),
   slug, name: z.string().trim().min(1).max(200), sweet: score, hot: score, salt: score, umami: score, strength: score,
+  description: z.string().trim().max(4000).nullable().optional(),
   caloriesPer100g: z.number().min(0).max(10000),
   flavours: z.array(z.object({ name: z.string().trim().min(1).max(200), score }).strict()).max(50).default([]),
 }).strict().refine(v => new Set(v.flavours.map(f => f.name)).size === v.flavours.length, 'Duplicate flavours');
