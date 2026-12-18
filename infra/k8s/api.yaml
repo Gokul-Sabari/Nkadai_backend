@@ -1,0 +1,68 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nkadai-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: nkadai-api }
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  template:
+    metadata:
+      labels: { app: nkadai-api }
+    spec:
+      terminationGracePeriodSeconds: 40
+      containers:
+        - name: api
+          image: ghcr.io/your-organization/nkadai-api:REPLACE_WITH_RELEASE_TAG
+          ports: [{ containerPort: 3000 }]
+          envFrom: [{ secretRef: { name: nkadai-api-secrets } }]
+          env:
+            - { name: NODE_ENV, value: production }
+            - { name: DB_POOL_MAX, value: '20' }
+            - { name: MAX_INFLIGHT_REQUESTS, value: '200' }
+          resources:
+            requests: { cpu: 500m, memory: 512Mi }
+            limits: { cpu: '2', memory: 1Gi }
+          startupProbe:
+            httpGet: { path: /health, port: 3000 }
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: { path: /ready, port: 3000 }
+            periodSeconds: 10
+            timeoutSeconds: 6
+          livenessProbe:
+            httpGet: { path: /health, port: 3000 }
+            periodSeconds: 15
+            timeoutSeconds: 2
+---
+apiVersion: v1
+kind: Service
+metadata: { name: nkadai-api }
+spec:
+  selector: { app: nkadai-api }
+  ports: [{ port: 80, targetPort: 3000 }]
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: nkadai-api }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: nkadai-api }
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 65 }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: nkadai-api }
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: { app: nkadai-api }
