@@ -120,6 +120,7 @@ model StorefrontCustomer {
   fusions      Fusion[]
   preferences  CustomerPreference[]
   quotes       CheckoutQuote[]
+  deliveryReviews DeliveryReview[]
 
   @@id([storefrontId, userId])
   @@index([userId])
@@ -390,6 +391,25 @@ model Review {
   orderItem   OrderItem @relation(fields: [orderItemId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@map("tbl_ec_reviews")
+}
+
+// Logical links to existing ERP delivery/product IDs; ERP tables stay unmanaged.
+model DeliveryReview {
+  id              String @id @default(cuid()) @db.NVarChar(100)
+  storefrontId    String @db.NVarChar(100)
+  userId          String @db.NVarChar(100)
+  deliveryId      BigInt
+  deliveryStockId BigInt
+  legacyProductId Int
+  stars           Int
+  comment         String? @db.NVarChar(2000)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  customer        StorefrontCustomer @relation(fields: [storefrontId, userId], references: [storefrontId, userId], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([storefrontId, userId, deliveryStockId])
+  @@index([legacyProductId])
+  @@map("tbl_ec_delivery_reviews")
 }
 
 model Fusion {
