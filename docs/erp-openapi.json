@@ -14,7 +14,8 @@
   "paths": {
     "/api/auth/otp/request": {
       "post": {
-        "summary": "Send a WhatsApp login code for the verified request hostname",
+        "summary": "Send a WhatsApp login code",
+        "description": "With CUSTOMER_AUTH_SCOPE=single, customer login uses one database-wide account scope and requires no storefront or hostname registration. Otherwise the request hostname must be registered to an active storefront.",
         "requestBody": {
           "required": true,
           "content": {
@@ -545,7 +546,8 @@
             "bearerAuth": []
           }
         ],
-        "summary": "List owned orders; prefer cursor pagination",
+        "summary": "List ERP sales orders and stock details by verified retailer WhatsApp number",
+        "description": "Matches the signed-in customer phone to tbl_Retailers_Master.Whatsapp, allowing international prefixes and punctuation. Verified +91 mobile numbers also match Indian 10-digit and 0-prefixed retailer numbers. Returns tbl_Sales_Order_Gen_Info headers with nested stock items from tbl_Sales_Order_Stock_Info. No match returns an empty list. Supports page or cursor pagination.",
         "parameters": [
           {
             "name": "limit",
@@ -1433,6 +1435,445 @@
           },
           "500": {
             "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/deliveries": {
+      "get": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List purchased ERP delivery invoices with stock items and your reviews",
+        "description": "Matches the signed-in customer verified WhatsApp number to every matching retailer ID. Reads delivery headers and stock rows where Delivery_Order_Id = Do_Id. Adds retailerName/retailerCode, branchName/branchCode, voucherTypeName, deliveryPersonName, deliveryStatusName and cancelStatusName. Stock items include productName/productCode/productDescription, image fields, brandName, productGroupName, packName, posBrandName, godownName and unit names. Master joins retain historical purchases; missing or ambiguous matches return null. No storefront query is needed. Each stock item has a string id (DO_St_Id), productId (Item_Id), and review. Empty history returns an empty items array.",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Opaque nextCursor from the preceding response; use with page 1.",
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 1
+            },
+            "description": "Use page or cursor pagination; do not combine cursor with page greater than 1."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Login required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporary overload or dependency unavailable; obey Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/deliveries/{id}": {
+      "get": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Read one owned delivery invoice, stock details and master names",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Login required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporary overload or dependency unavailable; obey Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/delivery-items/{stockId}/review": {
+      "post": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Create or update your review of a purchased delivery product",
+        "parameters": [
+          {
+            "name": "stockId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          }
+        ],
+        "description": "Use the stock item id from GET /api/me/deliveries. Each item exposes canReview and reviewEligibilityReason. Product and invoice IDs are derived from ERP, never supplied by the caller. Requires positive billed quantity and the configured eligible delivery/cancellation status codes. One review per customer and stock item; repeating the request updates it. Review writes require REVIEW_DELIVERY_STATUS and REVIEW_ACTIVE_CANCEL_STATUS. Returns 404 for an unowned or missing purchase; 409 with an eligibility reason for an owned item that is pending delivery, uncompleted or invalid.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "stars"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "stars": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5
+                  },
+                  "comment": {
+                    "type": "string",
+                    "maxLength": 2000
+                  }
+                },
+                "example": {
+                  "stars": 5,
+                  "comment": "Good product"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Login required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporary overload or dependency unavailable; obey Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Create or update your review of a purchased delivery product",
+        "parameters": [
+          {
+            "name": "stockId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          }
+        ],
+        "description": "Use the stock item id from GET /api/me/deliveries. Each item exposes canReview and reviewEligibilityReason. Product and invoice IDs are derived from ERP, never supplied by the caller. Requires positive billed quantity and the configured eligible delivery/cancellation status codes. One review per customer and stock item; repeating the request updates it. Review writes require REVIEW_DELIVERY_STATUS and REVIEW_ACTIVE_CANCEL_STATUS. Returns 404 for an unowned or missing purchase; 409 with an eligibility reason for an owned item that is pending delivery, uncompleted or invalid.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "stars"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "stars": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5
+                  },
+                  "comment": {
+                    "type": "string",
+                    "maxLength": 2000
+                  }
+                },
+                "example": {
+                  "stars": 5,
+                  "comment": "Good product"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Login required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporary overload or dependency unavailable; obey Retry-After",
             "content": {
               "application/json": {
                 "schema": {

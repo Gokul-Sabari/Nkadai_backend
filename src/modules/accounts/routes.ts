@@ -3,6 +3,7 @@ import { getDb } from '../../db.js';
 import { authenticate } from '../../auth.js';
 import { loadCustomerProfile } from '../profiles/service.js';
 import { nextCursor, pageQuery } from '../../platform/pagination.js';
+import { listCustomerOrders } from '../orders/customer-orders.js';
 export const accountRoutes = Router();
 accountRoutes.get('/me', async (req, res) => {
   const session = await authenticate(req, res);
@@ -22,13 +23,15 @@ for (const resource of ['orders', 'creations'] as const) {
     const { page, limit, cursor } = pageQuery.parse(req.query);
     const session = await authenticate(req, res);
     if (!session) return;
+    if (resource === 'orders') {
+      res.json(await listCustomerOrders(session.userId, { page, limit, cursor }));
+      return;
+    }
     const where = { storefrontId: session.storefrontId, userId: session.userId,
       ...(cursor ? { OR: [{ createdAt: { lt: new Date(cursor.createdAt) } }, { createdAt: new Date(cursor.createdAt), id: { lt: cursor.id } }] } : {}),
     };
     const pagination = { skip: (page - 1) * limit, take: limit + 1, orderBy: [{ createdAt: 'desc' as const }, { id: 'desc' as const }] };
-    const rows = resource === 'orders'
-      ? await getDb().order.findMany({ where, ...pagination, include: { items: { include: { review: true } } } })
-      : await getDb().fusion.findMany({ where, ...pagination, include: { items: true } });
+    const rows = await getDb().fusion.findMany({ where, ...pagination, include: { items: true } });
     res.json({ items: rows.slice(0, limit), nextPage: !cursor && rows.length > limit ? page + 1 : null,
       nextCursor: rows.length > limit ? nextCursor(rows[limit - 1]) : null });
   });
