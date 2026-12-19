@@ -1,10 +1,29 @@
 generator client {
   provider = "prisma-client"
+  importFileExtension = "js"
   output   = "../src/generated/prisma"
 }
 
 datasource db {
   provider = "sqlserver"
+}
+
+// Durable Shopify inbox. A revision prevents an in-flight worker losing a new event.
+model ShopifyOrderSync {
+  shop           String   @db.VarChar(100)
+  orderId        String   @db.VarChar(100)
+  revision       Int      @default(1)
+  state          String   @default("PENDING") @db.VarChar(20)
+  attempts       Int      @default(0)
+  availableAt    DateTime @default(now())
+  leaseToken     String?  @db.VarChar(64)
+  leaseExpiresAt DateTime?
+  snapshotJson   String?  @db.NVarChar(Max)
+  lastError      String?  @db.VarChar(60)
+  syncedAt       DateTime?
+  @@id([shop, orderId])
+  @@index([state, availableAt])
+  @@map("tbl_ec_shopify_order_sync")
 }
 
 // Only NEW tbl_ec_* tables are managed here. Legacy ERP tables deliberately stay
@@ -101,6 +120,7 @@ model StorefrontCustomer {
   fusions      Fusion[]
   preferences  CustomerPreference[]
   quotes       CheckoutQuote[]
+  deliveryReviews DeliveryReview[]
 
   @@id([storefrontId, userId])
   @@index([userId])
@@ -160,6 +180,7 @@ model Product {
   legacyProductId BigInt              @unique
   slug            String              @unique @db.NVarChar(200)
   name            String              @db.NVarChar(200)
+  description     String?             @db.NVarChar(4000)
   sweet           Float
   hot             Float
   salt            Float
@@ -370,6 +391,25 @@ model Review {
   orderItem   OrderItem @relation(fields: [orderItemId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@map("tbl_ec_reviews")
+}
+
+// Logical links to existing ERP delivery/product IDs; ERP tables stay unmanaged.
+model DeliveryReview {
+  id              String @id @default(cuid()) @db.NVarChar(100)
+  storefrontId    String @db.NVarChar(100)
+  userId          String @db.NVarChar(100)
+  deliveryId      BigInt
+  deliveryStockId BigInt
+  legacyProductId Int
+  stars           Int
+  comment         String? @db.NVarChar(2000)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  customer        StorefrontCustomer @relation(fields: [storefrontId, userId], references: [storefrontId, userId], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([storefrontId, userId, deliveryStockId])
+  @@index([legacyProductId])
+  @@map("tbl_ec_delivery_reviews")
 }
 
 model Fusion {
