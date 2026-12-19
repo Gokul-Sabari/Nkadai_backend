@@ -38,6 +38,7 @@ function valueFor(name, path) {
   if (name !== 'id') return `{{${name === 'brandId' ? 'legacyBrandId' : name}}}`;
   if (path.includes('outbox')) return '{{taskId}}';
   if (path.includes('orders')) return '{{orderId}}';
+  if (path.includes('deliveries')) return '{{deliveryId}}';
   if (path.includes('creations')) return '{{fusionId}}';
   if (path.includes('combos')) return '{{comboId}}';
   return '{{productId}}';
@@ -46,7 +47,7 @@ function category(path) {
   if (path.startsWith('/api/admin')) return 'Administration';
   if (path.includes('/auth')) return 'Customer login';
   if (path.includes('creations') || path.includes('fusions')) return 'Fusion recipes';
-  if (path.includes('orders') || path.includes('checkout') || path.includes('review')) return 'Orders and reviews';
+  if (path.includes('orders') || path.includes('deliveries') || path.includes('checkout') || path.includes('review')) return 'Orders and reviews';
   if (path.includes('/me') || path.includes('/users')) return 'Customer profile';
   return 'Catalogue and health';
 }
@@ -92,7 +93,7 @@ for (const [path, operations] of Object.entries(spec.paths)) {
 }
 const variables = { baseUrl: 'http://localhost:3000', adminToken: '', customerToken: '', storefrontId: '',
   legacyProductId: '', productId: '', productId2: '', legacyBrandId: '', packId: '', posBrandId: '', userId: '', comboId: '', fusionId: '',
-  orderId: '', orderItemId: '', taskId: '', quoteId: '', requestId: '', phone: '', otpCode: '', cursor: '',
+  orderId: '', orderItemId: '', deliveryId: '', stockId: '', taskId: '', quoteId: '', requestId: '', phone: '', otpCode: '', cursor: '',
   idempotencyKey: 'order-request-20261217-001' };
 const collection = {
   info: { name: 'Nkadai normal ERP APIs', schema: 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json',

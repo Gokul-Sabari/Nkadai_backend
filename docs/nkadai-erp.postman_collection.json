@@ -81,6 +81,16 @@
       "type": "string"
     },
     {
+      "key": "deliveryId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "stockId",
+      "value": "",
+      "type": "string"
+    },
+    {
       "key": "taskId",
       "value": "",
       "type": "string"
@@ -121,7 +131,7 @@
       "name": "Customer login",
       "item": [
         {
-          "name": "POST /api/auth/otp/request — Send a WhatsApp login code for the verified request hostname",
+          "name": "POST /api/auth/otp/request — Send a WhatsApp login code",
           "request": {
             "method": "POST",
             "header": [
@@ -146,7 +156,7 @@
               ],
               "query": []
             },
-            "description": "Send a WhatsApp login code for the verified request hostname\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically.",
+            "description": "Send a WhatsApp login code\n\nWith CUSTOMER_AUTH_SCOPE=single, customer login uses one database-wide account scope and requires no storefront or hostname registration. Otherwise the request hostname must be registered to an active storefront.\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"phone\": \"{{phone}}\"\n}",
@@ -491,7 +501,7 @@
       "name": "Orders and reviews",
       "item": [
         {
-          "name": "GET /api/me/orders — List owned orders; prefer cursor pagination",
+          "name": "GET /api/me/orders — List ERP sales orders and stock details by verified retailer WhatsApp number",
           "request": {
             "method": "GET",
             "header": [],
@@ -536,7 +546,7 @@
                 }
               ]
             },
-            "description": "List owned orders; prefer cursor pagination\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically."
+            "description": "List ERP sales orders and stock details by verified retailer WhatsApp number\n\nMatches the signed-in customer phone to tbl_Retailers_Master.Whatsapp, allowing international prefixes and punctuation. Verified +91 mobile numbers also match Indian 10-digit and 0-prefixed retailer numbers. Returns tbl_Sales_Order_Gen_Info headers with nested stock items from tbl_Sales_Order_Stock_Info. No match returns an empty list. Supports page or cursor pagination.\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically."
           },
           "response": []
         },
@@ -640,6 +650,182 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"stars\": 5,\n  \"comment\": \"Loved the flavour\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/me/deliveries — List purchased ERP delivery invoices with stock items and your reviews",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/me/deliveries",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "deliveries"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "cursor",
+                  "value": "{{cursor}}",
+                  "disabled": true,
+                  "description": "Opaque nextCursor from the preceding response; use with page 1."
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true,
+                  "description": "Use page or cursor pagination; do not combine cursor with page greater than 1."
+                }
+              ]
+            },
+            "description": "List purchased ERP delivery invoices with stock items and your reviews\n\nMatches the signed-in customer verified WhatsApp number to every matching retailer ID. Reads delivery headers and stock rows where Delivery_Order_Id = Do_Id. Adds retailerName/retailerCode, branchName/branchCode, voucherTypeName, deliveryPersonName, deliveryStatusName and cancelStatusName. Stock items include productName/productCode/productDescription, image fields, brandName, productGroupName, packName, posBrandName, godownName and unit names. Master joins retain historical purchases; missing or ambiguous matches return null. No storefront query is needed. Each stock item has a string id (DO_St_Id), productId (Item_Id), and review. Empty history returns an empty items array.\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/me/deliveries/{id} — Read one owned delivery invoice, stock details and master names",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/me/deliveries/{{deliveryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "deliveries",
+                "{{deliveryId}}"
+              ],
+              "query": []
+            },
+            "description": "Read one owned delivery invoice, stock details and master names\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/me/delivery-items/{stockId}/review — Create or update your review of a purchased delivery product",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/me/delivery-items/{{stockId}}/review",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "delivery-items",
+                "{{stockId}}",
+                "review"
+              ],
+              "query": []
+            },
+            "description": "Create or update your review of a purchased delivery product\n\nUse the stock item id from GET /api/me/deliveries. Each item exposes canReview and reviewEligibilityReason. Product and invoice IDs are derived from ERP, never supplied by the caller. Requires positive billed quantity and the configured eligible delivery/cancellation status codes. One review per customer and stock item; repeating the request updates it. Review writes require REVIEW_DELIVERY_STATUS and REVIEW_ACTIVE_CANCEL_STATUS. Returns 404 for an unowned or missing purchase; 409 with an eligibility reason for an owned item that is pending delivery, uncompleted or invalid.\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stars\": 5,\n  \"comment\": \"Good product\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PUT /api/me/delivery-items/{stockId}/review — Create or update your review of a purchased delivery product",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/me/delivery-items/{{stockId}}/review",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "delivery-items",
+                "{{stockId}}",
+                "review"
+              ],
+              "query": []
+            },
+            "description": "Create or update your review of a purchased delivery product\n\nUse the stock item id from GET /api/me/deliveries. Each item exposes canReview and reviewEligibilityReason. Product and invoice IDs are derived from ERP, never supplied by the caller. Requires positive billed quantity and the configured eligible delivery/cancellation status codes. One review per customer and stock item; repeating the request updates it. Review writes require REVIEW_DELIVERY_STATUS and REVIEW_ACTIVE_CANCEL_STATUS. Returns 404 for an unowned or missing purchase; 409 with an eligibility reason for an owned item that is pending delivery, uncompleted or invalid.\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stars\": 5,\n  \"comment\": \"Good product\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
