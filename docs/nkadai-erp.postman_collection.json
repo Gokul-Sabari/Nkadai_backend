@@ -1,0 +1,2134 @@
+{
+  "info": {
+    "name": "Nkadai normal ERP APIs",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Normal ERP-backed catalogue, descriptions, taste/flavour calculations, customer sessions, recipes, reviews and order requests. See erp-api-parameters.md for parameter rules and ERP dependencies.\nTokens are intentionally empty. See the guide for execution order. Reuse an idempotency key only for retries of the exact same order body; use a new key for a new checkout."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "adminToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "customerToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "storefrontId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "legacyProductId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "productId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "productId2",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "legacyBrandId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "packId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "posBrandId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "comboId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "fusionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "orderId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "orderItemId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "deliveryId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "stockId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "taskId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "quoteId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "requestId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "phone",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "otpCode",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "cursor",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "idempotencyKey",
+      "value": "order-request-20261217-001",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Customer login",
+      "item": [
+        {
+          "name": "POST /api/auth/otp/request — Send a WhatsApp login code",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/otp/request",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "otp",
+                "request"
+              ],
+              "query": []
+            },
+            "description": "Send a WhatsApp login code\n\nWith CUSTOMER_AUTH_SCOPE=single, customer login uses one database-wide account scope and requires no storefront or hostname registration. Otherwise the request hostname must be registered to an active storefront.\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"{{phone}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/auth/otp/verify — Verify once, register or find the phone account, rotate sessions and return a bearer token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/otp/verify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "otp",
+                "verify"
+              ],
+              "query": []
+            },
+            "description": "Verify once, register or find the phone account, rotate sessions and return a bearer token\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"{{requestId}}\",\n  \"code\": \"{{otpCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/auth/logout — Revoke the current session",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout"
+              ],
+              "query": []
+            },
+            "description": "Revoke the current session\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Customer profile",
+      "item": [
+        {
+          "name": "GET /api/me — Current customer and storefront",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ],
+              "query": []
+            },
+            "description": "Current customer and storefront\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically."
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH /api/me — Update customer display name",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ],
+              "query": []
+            },
+            "description": "Update customer display name\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Customer name\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/me/profile — Current customer profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/me/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "profile"
+              ],
+              "query": []
+            },
+            "description": "Current customer profile\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/users/{userId}/profile — Calculate preferences from reviewed completed purchases within this storefront",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{userId}}/profile?storefrontId={{storefrontId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{userId}}",
+                "profile"
+              ],
+              "query": [
+                {
+                  "key": "storefrontId",
+                  "value": "{{storefrontId}}",
+                  "disabled": false,
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Calculate preferences from reviewed completed purchases within this storefront\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /metrics — Administrator: process metrics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/metrics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "metrics"
+              ],
+              "query": []
+            },
+            "description": "Administrator: process metrics\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/me/profiles/{brandId} — Explicit preferences and review-weighted profile for an ERP brand ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/me/profiles/{{legacyBrandId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "profiles",
+                "{{legacyBrandId}}"
+              ],
+              "query": []
+            },
+            "description": "Explicit preferences and review-weighted profile for an ERP brand ID\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically."
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH /api/me/profiles/{brandId} — Update explicitly entered brand preferences; calculated estimates stay separate",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/me/profiles/{{legacyBrandId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "profiles",
+                "{{legacyBrandId}}"
+              ],
+              "query": []
+            },
+            "description": "Update explicitly entered brand preferences; calculated estimates stay separate\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sweet\": 6,\n  \"hot\": 2,\n  \"salt\": 3,\n  \"umami\": 4,\n  \"strength\": 5,\n  \"healthNotes\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Orders and reviews",
+      "item": [
+        {
+          "name": "GET /api/me/orders — List ERP sales orders and stock details by verified retailer WhatsApp number",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/me/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "cursor",
+                  "value": "{{cursor}}",
+                  "disabled": true,
+                  "description": "Opaque nextCursor from the preceding response; use with page 1."
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true,
+                  "description": "Use page or cursor pagination; do not combine cursor with page greater than 1."
+                }
+              ]
+            },
+            "description": "List ERP sales orders and stock details by verified retailer WhatsApp number\n\nMatches the signed-in customer phone to tbl_Retailers_Master.Whatsapp, allowing international prefixes and punctuation. Verified +91 mobile numbers also match Indian 10-digit and 0-prefixed retailer numbers. Returns tbl_Sales_Order_Gen_Info headers with nested stock items from tbl_Sales_Order_Stock_Info. No match returns an empty list. Supports page or cursor pagination.\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/me/orders — Queue an order request atomically; 202 is not confirmation of ERP placement or payment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotencyKey}}",
+                "description": ""
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/me/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "orders"
+              ],
+              "query": []
+            },
+            "description": "Queue an order request atomically; 202 is not confirmation of ERP placement or payment\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quoteId\": \"{{quoteId}}\",\n  \"shippingAddress\": \"Customer name, street, city, postcode and delivery contact\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PUT /api/order-items/{orderItemId}/review — Create or replace a completed purchased item review in this storefront",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/order-items/{{orderItemId}}/review?storefrontId={{storefrontId}}&userId={{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "order-items",
+                "{{orderItemId}}",
+                "review"
+              ],
+              "query": [
+                {
+                  "key": "storefrontId",
+                  "value": "{{storefrontId}}",
+                  "disabled": false,
+                  "description": ""
+                },
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "disabled": false,
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Create or replace a completed purchased item review in this storefront\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stars\": 5,\n  \"comment\": \"Loved the flavour\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/me/deliveries — List purchased ERP delivery invoices with stock items and your reviews",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/me/deliveries",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "deliveries"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "cursor",
+                  "value": "{{cursor}}",
+                  "disabled": true,
+                  "description": "Opaque nextCursor from the preceding response; use with page 1."
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true,
+                  "description": "Use page or cursor pagination; do not combine cursor with page greater than 1."
+                }
+              ]
+            },
+            "description": "List purchased ERP delivery invoices with stock items and your reviews\n\nMatches the signed-in customer verified WhatsApp number to every matching retailer ID. Reads delivery headers and stock rows where Delivery_Order_Id = Do_Id. Adds retailerName/retailerCode, branchName/branchCode, voucherTypeName, deliveryPersonName, deliveryStatusName and cancelStatusName. Stock items include productName/productCode/productDescription, image fields, brandName, productGroupName, packName, posBrandName, godownName and unit names. Master joins retain historical purchases; missing or ambiguous matches return null. No storefront query is needed. Each stock item has a string id (DO_St_Id), productId (Item_Id), and review. Empty history returns an empty items array.\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/me/deliveries/{id} — Read one owned delivery invoice, stock details and master names",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/me/deliveries/{{deliveryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "deliveries",
+                "{{deliveryId}}"
+              ],
+              "query": []
+            },
+            "description": "Read one owned delivery invoice, stock details and master names\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/me/delivery-items/{stockId}/review — Create or update your review of a purchased delivery product",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/me/delivery-items/{{stockId}}/review",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "delivery-items",
+                "{{stockId}}",
+                "review"
+              ],
+              "query": []
+            },
+            "description": "Create or update your review of a purchased delivery product\n\nUse the stock item id from GET /api/me/deliveries. Each item exposes canReview and reviewEligibilityReason. Product and invoice IDs are derived from ERP, never supplied by the caller. Requires positive billed quantity and the configured eligible delivery/cancellation status codes. One review per customer and stock item; repeating the request updates it. Review writes require REVIEW_DELIVERY_STATUS and REVIEW_ACTIVE_CANCEL_STATUS. Returns 404 for an unowned or missing purchase; 409 with an eligibility reason for an owned item that is pending delivery, uncompleted or invalid.\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stars\": 5,\n  \"comment\": \"Good product\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PUT /api/me/delivery-items/{stockId}/review — Create or update your review of a purchased delivery product",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/me/delivery-items/{{stockId}}/review",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "delivery-items",
+                "{{stockId}}",
+                "review"
+              ],
+              "query": []
+            },
+            "description": "Create or update your review of a purchased delivery product\n\nUse the stock item id from GET /api/me/deliveries. Each item exposes canReview and reviewEligibilityReason. Product and invoice IDs are derived from ERP, never supplied by the caller. Requires positive billed quantity and the configured eligible delivery/cancellation status codes. One review per customer and stock item; repeating the request updates it. Review writes require REVIEW_DELIVERY_STATUS and REVIEW_ACTIVE_CANCEL_STATUS. Returns 404 for an unowned or missing purchase; 409 with an eligibility reason for an owned item that is pending delivery, uncompleted or invalid.\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stars\": 5,\n  \"comment\": \"Good product\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/checkout/quotes — Create a five-minute server-priced subtotal quote; stock, taxes and final invoice require ERP confirmation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/checkout/quotes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "checkout",
+                "quotes"
+              ],
+              "query": []
+            },
+            "description": "Create a five-minute server-priced subtotal quote; stock, taxes and final invoice require ERP confirmation\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lines\": [\n    {\n      \"kind\": \"PRODUCT\",\n      \"productId\": \"{{productId}}\",\n      \"quantity\": 2\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/me/orders/{id} — Read an owned order and its current status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/me/orders/{{orderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "orders",
+                "{{orderId}}"
+              ],
+              "query": []
+            },
+            "description": "Read an owned order and its current status\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Fusion recipes",
+      "item": [
+        {
+          "name": "GET /api/me/creations — List owned recipes; prefer cursor pagination",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/me/creations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "creations"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "cursor",
+                  "value": "{{cursor}}",
+                  "disabled": true,
+                  "description": "Opaque nextCursor from the preceding response; use with page 1."
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true,
+                  "description": "Use page or cursor pagination; do not combine cursor with page greater than 1."
+                }
+              ]
+            },
+            "description": "List owned recipes; prefer cursor pagination\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/me/creations — Save a gram recipe using session ownership",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/me/creations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "creations"
+              ],
+              "query": []
+            },
+            "description": "Save a gram recipe using session ownership\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"My mix\",\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"grams\": 75,\n      \"isBase\": true\n    },\n    {\n      \"productId\": \"{{productId2}}\",\n      \"grams\": 25,\n      \"isBase\": false\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/fusions/preview — Calculate recipe and differences from customer preference without saving",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/fusions/preview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fusions",
+                "preview"
+              ],
+              "query": []
+            },
+            "description": "Calculate recipe and differences from customer preference without saving\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"storefrontId\": \"{{storefrontId}}\",\n  \"userId\": \"{{userId}}\",\n  \"name\": \"My mix\",\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"grams\": 75,\n      \"isBase\": true\n    },\n    {\n      \"productId\": \"{{productId2}}\",\n      \"grams\": 25,\n      \"isBase\": false\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/fusions — Save a recipe and return its calculation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/fusions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fusions"
+              ],
+              "query": []
+            },
+            "description": "Save a recipe and return its calculation\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"storefrontId\": \"{{storefrontId}}\",\n  \"userId\": \"{{userId}}\",\n  \"name\": \"My mix\",\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"grams\": 75,\n      \"isBase\": true\n    },\n    {\n      \"productId\": \"{{productId2}}\",\n      \"grams\": 25,\n      \"isBase\": false\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/me/creations/preview — Preview gram-weighted taste, flavours, calories and difference from the customer profile without saving",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/me/creations/preview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "creations",
+                "preview"
+              ],
+              "query": []
+            },
+            "description": "Preview gram-weighted taste, flavours, calories and difference from the customer profile without saving\n\nSession supplies customer/storefront. Use 2–30 unique product IDs, exactly one base, and positive grams. Each ingredient must be published in the session storefront.\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"My mix\",\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"grams\": 75,\n      \"isBase\": true\n    },\n    {\n      \"productId\": \"{{productId2}}\",\n      \"grams\": 25,\n      \"isBase\": false\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/me/creations/{id} — Reopen an owned recipe",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/me/creations/{{fusionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "creations",
+                "{{fusionId}}"
+              ],
+              "query": []
+            },
+            "description": "Reopen an owned recipe\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically."
+          },
+          "response": []
+        },
+        {
+          "name": "PUT /api/me/creations/{id} — Replace an owned recipe and recalculate its profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/me/creations/{{fusionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "creations",
+                "{{fusionId}}"
+              ],
+              "query": []
+            },
+            "description": "Replace an owned recipe and recalculate its profile\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"My mix\",\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"grams\": 75,\n      \"isBase\": true\n    },\n    {\n      \"productId\": \"{{productId2}}\",\n      \"grams\": 25,\n      \"isBase\": false\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /api/me/creations/{id} — Delete an owned recipe and its ingredients",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/me/creations/{{fusionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "creations",
+                "{{fusionId}}"
+              ],
+              "query": []
+            },
+            "description": "Delete an owned recipe and its ingredients\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Catalogue and health",
+      "item": [
+        {
+          "name": "GET /health — Liveness check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ],
+              "query": []
+            },
+            "description": "Liveness check\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/storefronts — Find active storefront IDs, including Nkadai",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/storefronts?slug=nkadai",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "storefronts"
+              ],
+              "query": [
+                {
+                  "key": "slug",
+                  "value": "nkadai",
+                  "disabled": false,
+                  "description": ""
+                },
+                {
+                  "key": "limit",
+                  "value": "30",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "cursor",
+                  "value": "{{cursor}}",
+                  "disabled": true,
+                  "description": "Pass the previous X-Next-Cursor response header."
+                }
+              ]
+            },
+            "description": "Find active storefront IDs, including Nkadai\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const body = pm.response.json();",
+                  "  if (body.items && body.items.length) pm.collectionVariables.set(\"storefrontId\", body.items[0].id);",
+                  "  else pm.collectionVariables.unset(\"storefrontId\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/products — List active tbl_Product_Master products; no login or storefront required",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "brandId",
+                  "value": "{{legacyBrandId}}",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "packId",
+                  "value": "{{packId}}",
+                  "disabled": true,
+                  "description": "Filter by tbl_Product_Master.Pack_Id."
+                },
+                {
+                  "key": "posBrandId",
+                  "value": "{{posBrandId}}",
+                  "disabled": true,
+                  "description": "Filter by tbl_Product_Master.Pos_Brand_Id (distinct from Brand)."
+                },
+                {
+                  "key": "limit",
+                  "value": "30",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "cursor",
+                  "value": "{{cursor}}",
+                  "disabled": true,
+                  "description": "Previous nextCursor: string ERP Product_Id."
+                }
+              ]
+            },
+            "description": "List active tbl_Product_Master products; no login or storefront required\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/products/{id} — Get active ERP product details by Product_Id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{legacyProductId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{legacyProductId}}"
+              ],
+              "query": []
+            },
+            "description": "Get active ERP product details by Product_Id\n\nUse the numeric string id from GET /api/products. Existing ecommerce IDs remain supported with an optional storefrontId for a single shop.\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/flavours — List flavour names used by published storefront products",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/flavours?storefrontId={{storefrontId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "flavours"
+              ],
+              "query": [
+                {
+                  "key": "storefrontId",
+                  "value": "{{storefrontId}}",
+                  "disabled": false,
+                  "description": "Use items[0].id from GET /api/storefronts?slug=nkadai. In Swagger paste the actual ID, not {{storefrontId}}. In Postman set the storefrontId variable first. Unresolved placeholders return 400; nonexistent/inactive stores return 404."
+                },
+                {
+                  "key": "limit",
+                  "value": "30",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "cursor",
+                  "value": "{{cursor}}",
+                  "disabled": true,
+                  "description": "Pass the previous X-Next-Cursor response header."
+                }
+              ]
+            },
+            "description": "List flavour names used by published storefront products\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/combos — List published single-price combos with product descriptions and calculated taste/nutrition",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/combos?storefrontId={{storefrontId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "combos"
+              ],
+              "query": [
+                {
+                  "key": "storefrontId",
+                  "value": "{{storefrontId}}",
+                  "disabled": false,
+                  "description": "Use items[0].id from GET /api/storefronts?slug=nkadai. In Swagger paste the actual ID, not {{storefrontId}}. In Postman set the storefrontId variable first. Unresolved placeholders return 400; nonexistent/inactive stores return 404."
+                },
+                {
+                  "key": "limit",
+                  "value": "30",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "cursor",
+                  "value": "{{cursor}}",
+                  "disabled": true,
+                  "description": "Pass the previous X-Next-Cursor response header."
+                }
+              ]
+            },
+            "description": "List published single-price combos with product descriptions and calculated taste/nutrition\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/combos/{id} — Get one published combo, its components and calculated profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/combos/{{comboId}}?storefrontId={{storefrontId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "combos",
+                "{{comboId}}"
+              ],
+              "query": [
+                {
+                  "key": "storefrontId",
+                  "value": "{{storefrontId}}",
+                  "disabled": false,
+                  "description": "Use items[0].id from GET /api/storefronts?slug=nkadai. In Swagger paste the actual ID, not {{storefrontId}}. In Postman set the storefrontId variable first. Unresolved placeholders return 400; nonexistent/inactive stores return 404."
+                }
+              ]
+            },
+            "description": "Get one published combo, its components and calculated profile\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /ready — Readiness checks SQL Server; returns 503 while draining or unavailable",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/ready",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ready"
+              ],
+              "query": []
+            },
+            "description": "Readiness checks SQL Server; returns 503 while draining or unavailable\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Administration",
+      "item": [
+        {
+          "name": "POST /api/admin/storefronts — Administrator: upsert storefront and additive ERP brand/group selectors",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/storefronts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "storefronts"
+              ],
+              "query": []
+            },
+            "description": "Administrator: upsert storefront and additive ERP brand/group selectors\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"slug\": \"nkadai\",\n  \"name\": \"Nkadai\",\n  \"isActive\": true,\n  \"legacyBrandIds\": [],\n  \"legacyProductGroupIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PUT /api/admin/products — Administrator: upsert curated ERP product taste/flavour facts",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "products"
+              ],
+              "query": []
+            },
+            "description": "Administrator: upsert curated ERP product taste/flavour facts\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"legacyProductId\": \"{{legacyProductId}}\",\n  \"slug\": \"caramel-popcorn\",\n  \"name\": \"Caramel popcorn\",\n  \"description\": \"Crunchy popcorn with caramel coating.\",\n  \"sweet\": 8,\n  \"hot\": 1,\n  \"salt\": 2,\n  \"umami\": 1,\n  \"strength\": 6,\n  \"caloriesPer100g\": 420,\n  \"flavours\": [\n    {\n      \"name\": \"caramel\",\n      \"score\": 9\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH /api/admin/products/{id}/description — Administrator: update only an ERP-linked product description",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/products/{{productId}}/description",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "products",
+                "{{productId}}",
+                "description"
+              ],
+              "query": []
+            },
+            "description": "Administrator: update only an ERP-linked product description\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Updated product description.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/admin/erp/products — Administrator: read unique active ERP master IDs for catalogue onboarding",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/erp/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "erp",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "packId",
+                  "value": "{{packId}}",
+                  "disabled": true,
+                  "description": "Filter by tbl_Product_Master.Pack_Id."
+                },
+                {
+                  "key": "posBrandId",
+                  "value": "{{posBrandId}}",
+                  "disabled": true,
+                  "description": "Filter by tbl_Product_Master.Pos_Brand_Id (distinct from Brand)."
+                },
+                {
+                  "key": "brandId",
+                  "value": "{{legacyBrandId}}",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "limit",
+                  "value": "30",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "cursor",
+                  "value": "{{cursor}}",
+                  "disabled": true,
+                  "description": "Previous response nextCursor (string ERP product ID)."
+                }
+              ]
+            },
+            "description": "Administrator: read unique active ERP master IDs for catalogue onboarding\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/admin/orders — Administrator: list customer orders in one storefront",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/orders?storefrontId={{storefrontId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "storefrontId",
+                  "value": "{{storefrontId}}",
+                  "disabled": false,
+                  "description": "Use items[0].id from GET /api/storefronts?slug=nkadai. In Swagger paste the actual ID, not {{storefrontId}}. In Postman set the storefrontId variable first. Unresolved placeholders return 400; nonexistent/inactive stores return 404."
+                },
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "status",
+                  "value": "{{status}}",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "cursor",
+                  "value": "{{cursor}}",
+                  "disabled": true,
+                  "description": "Opaque nextCursor from the preceding response; use with page 1."
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true,
+                  "description": "Use page or cursor pagination; do not combine cursor with page greater than 1."
+                }
+              ]
+            },
+            "description": "Administrator: list customer orders in one storefront\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/admin/orders/{id} — Administrator: read order items, components, reviews and ERP links",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/orders/{{orderId}}?storefrontId={{storefrontId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "{{orderId}}"
+              ],
+              "query": [
+                {
+                  "key": "storefrontId",
+                  "value": "{{storefrontId}}",
+                  "disabled": false,
+                  "description": "Use items[0].id from GET /api/storefronts?slug=nkadai. In Swagger paste the actual ID, not {{storefrontId}}. In Postman set the storefrontId variable first. Unresolved placeholders return 400; nonexistent/inactive stores return 404."
+                }
+              ]
+            },
+            "description": "Administrator: read order items, components, reviews and ERP links\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically."
+          },
+          "response": []
+        },
+        {
+          "name": "PUT /api/admin/storefronts/{storefrontId}/products/{productId} — Administrator: upsert product publication and price override",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/storefronts/{{storefrontId}}/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "storefronts",
+                "{{storefrontId}}",
+                "products",
+                "{{productId}}"
+              ],
+              "query": []
+            },
+            "description": "Administrator: upsert product publication and price override\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"slug\": \"caramel-popcorn\",\n  \"isPublished\": true,\n  \"displayOrder\": 0,\n  \"priceOverride\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PUT /api/admin/storefronts/{storefrontId}/combos — Administrator: upsert one-price combo and product components",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/storefronts/{{storefrontId}}/combos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "storefronts",
+                "{{storefrontId}}",
+                "combos"
+              ],
+              "query": []
+            },
+            "description": "Administrator: upsert one-price combo and product components\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"slug\": \"movie-mix\",\n  \"name\": \"Movie mix\",\n  \"description\": \"A caramel and cheese combination.\",\n  \"price\": \"199.00\",\n  \"isPublished\": true,\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"quantity\": 1,\n      \"gramsPerUnit\": 70,\n      \"allocationWeight\": \"7\",\n      \"displayOrder\": 0\n    },\n    {\n      \"productId\": \"{{productId2}}\",\n      \"quantity\": 1,\n      \"gramsPerUnit\": 30,\n      \"allocationWeight\": \"3\",\n      \"displayOrder\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PUT /api/admin/storefronts/{storefrontId}/domains — Administrator: attest verified hostname ownership and configure login routing",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/storefronts/{{storefrontId}}/domains",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "storefronts",
+                "{{storefrontId}}",
+                "domains"
+              ],
+              "query": []
+            },
+            "description": "Administrator: attest verified hostname ownership and configure login routing\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hostname\": \"localhost\",\n  \"isActive\": true,\n  \"ownershipVerified\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/admin/outbox — Administrator: list at most 100 tasks without private payloads",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/outbox",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "outbox"
+              ],
+              "query": [
+                {
+                  "key": "state",
+                  "value": "DEAD",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Administrator: list at most 100 tasks without private payloads\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/admin/outbox/{id}/retry — Administrator: retry a dead task after investigating ERP status; ERP order-ID deduplication is mandatory",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/outbox/{{taskId}}/retry",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "outbox",
+                "{{taskId}}",
+                "retry"
+              ],
+              "query": []
+            },
+            "description": "Administrator: retry a dead task after investigating ERP status; ERP order-ID deduplication is mandatory\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically."
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH /api/admin/orders/{id}/status — Administrator: confirm completed or cancelled ERP status for a fully linked PLACED order",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/orders/{{orderId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "{{orderId}}",
+                "status"
+              ],
+              "query": []
+            },
+            "description": "Administrator: confirm completed or cancelled ERP status for a fully linked PLACED order\n\n\n\nSee erp-api-parameters.md. Examples are illustrative; replace product facts and IDs with confirmed ERP data. Requests are not run automatically.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"COMPLETED\",\n  \"erpStatusConfirmed\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

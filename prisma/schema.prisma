@@ -1,0 +1,516 @@
+generator client {
+  provider = "prisma-client"
+  importFileExtension = "js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlserver"
+}
+
+// Durable Shopify inbox. A revision prevents an in-flight worker losing a new event.
+model ShopifyOrderSync {
+  shop           String   @db.VarChar(100)
+  orderId        String   @db.VarChar(100)
+  revision       Int      @default(1)
+  state          String   @default("PENDING") @db.VarChar(20)
+  attempts       Int      @default(0)
+  availableAt    DateTime @default(now())
+  leaseToken     String?  @db.VarChar(64)
+  leaseExpiresAt DateTime?
+  snapshotJson   String?  @db.NVarChar(Max)
+  lastError      String?  @db.VarChar(60)
+  syncedAt       DateTime?
+  @@id([shop, orderId])
+  @@index([state, availableAt])
+  @@map("tbl_ec_shopify_order_sync")
+}
+
+// Only NEW tbl_ec_* tables are managed here. Legacy ERP tables deliberately stay
+// outside Prisma Migrate: no primary keys were found; uniqueness is unverified.
+model Storefront {
+  id         String                   @id @default(cuid()) @db.NVarChar(100)
+  slug       String                   @unique @db.NVarChar(100)
+  name       String                   @db.NVarChar(200)
+  isActive   Boolean                  @default(true)
+  createdAt  DateTime                 @default(now())
+  domains    StorefrontDomain[]
+  brands     StorefrontBrand[]
+  groups     StorefrontProductGroup[]
+  products   StorefrontProduct[]
+  combos     Combo[]
+  members    StorefrontCustomer[]
+  challenges WhatsappOtpChallenge[]
+  orders     Order[]
+  fusions    Fusion[]
+
+  @@map("tbl_ec_storefronts")
+}
+
+model StorefrontDomain {
+  id           String     @id @default(cuid()) @db.NVarChar(100)
+  storefrontId String     @db.NVarChar(100)
+  // Lowercase hostname only, no scheme/path/port. Globally unique routing key.
+  hostname     String     @unique @db.VarChar(253)
+  isPrimary    Boolean    @default(false)
+  verifiedAt   DateTime?
+  isActive     Boolean    @default(false)
+  storefront   Storefront @relation(fields: [storefrontId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([storefrontId])
+  @@map("tbl_ec_storefront_domains")
+}
+
+// Logical joins to dbo.tbl_Brand_Master.Brand_Id and tbl_Product_Group.Pro_Group_Id.
+// Source selectors drive catalogue synchronization; they do not copy ERP masters.
+model StorefrontBrand {
+  storefrontId  String     @db.NVarChar(100)
+  legacyBrandId Int
+  storefront    Storefront @relation(fields: [storefrontId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([storefrontId, legacyBrandId])
+  @@index([legacyBrandId])
+  @@map("tbl_ec_storefront_brands")
+}
+
+model StorefrontProductGroup {
+  storefrontId         String     @db.NVarChar(100)
+  legacyProductGroupId Int
+  storefront           Storefront @relation(fields: [storefrontId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([storefrontId, legacyProductGroupId])
+  @@index([legacyProductGroupId])
+  @@map("tbl_ec_storefront_product_groups")
+}
+
+// Customer identity is independent of ERP/staff accounts. Phone in E.164 format.
+model User {
+  id              String                  @id @default(cuid()) @db.NVarChar(100)
+  phoneE164       String                  @unique @db.VarChar(16)
+  name            String?                 @db.NVarChar(200)
+  phoneVerifiedAt DateTime?
+  isActive        Boolean                 @default(true)
+  createdAt       DateTime                @default(now())
+  updatedAt       DateTime                @updatedAt
+  legacyLink      CustomerLegacyUserLink?
+  memberships     StorefrontCustomer[]
+
+  @@map("tbl_ec_customers")
+}
+
+// Optional association, never creates/updates a dbo.tbl_Users row or its Password.
+model CustomerLegacyUserLink {
+  userId       String   @id @db.NVarChar(100)
+  legacyUserId BigInt   @unique
+  linkedAt     DateTime @default(now())
+  user         User     @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("tbl_ec_customer_legacy_user_links")
+}
+
+model StorefrontCustomer {
+  storefrontId String            @db.NVarChar(100)
+  userId       String            @db.NVarChar(100)
+  isActive     Boolean           @default(true)
+  createdAt    DateTime          @default(now())
+  storefront   Storefront        @relation(fields: [storefrontId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user         User              @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  sessions     CustomerSession[]
+  orders       Order[]
+  fusions      Fusion[]
+  preferences  CustomerPreference[]
+  quotes       CheckoutQuote[]
+  deliveryReviews DeliveryReview[]
+
+  @@id([storefrontId, userId])
+  @@index([userId])
+  @@map("tbl_ec_storefront_customers")
+}
+
+// Allows OTP before registration. Never store plaintext OTPs.
+model WhatsappOtpChallenge {
+  id                String     @id @default(cuid()) @db.NVarChar(100)
+  storefrontId      String     @db.NVarChar(100)
+  phoneE164         String     @db.VarChar(16)
+  purpose           String     @default("LOGIN") @db.VarChar(30)
+  codeDigest        String     @db.VarChar(64)
+  digestKeyVersion  Int        @default(1)
+  attempts          Int        @default(0)
+  maxAttempts       Int        @default(5)
+  expiresAt         DateTime
+  consumedAt        DateTime?
+  invalidatedAt     DateTime?
+  sentAt            DateTime?
+  providerMessageId String?    @db.NVarChar(200)
+  deliveryStatus    String     @default("PENDING") @db.VarChar(30)
+  requestIpHash     String?    @db.VarChar(64)
+  createdAt         DateTime   @default(now())
+  storefront        Storefront @relation(fields: [storefrontId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([storefrontId, phoneE164, purpose, createdAt])
+  @@index([storefrontId, requestIpHash, createdAt])
+  @@index([expiresAt])
+  @@map("tbl_ec_whatsapp_otp_challenges")
+}
+
+model CustomerSession {
+  id            String             @id @default(cuid()) @db.NVarChar(100)
+  storefrontId  String             @db.NVarChar(100)
+  userId        String             @db.NVarChar(100)
+  tokenHash     String             @unique @db.VarChar(64)
+  createdAt     DateTime           @default(now())
+  lastSeenAt    DateTime           @default(now())
+  idleExpiresAt DateTime
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  userAgent     String?            @db.NVarChar(500)
+  ipHash        String?            @db.VarChar(64)
+  membership    StorefrontCustomer @relation(fields: [storefrontId, userId], references: [storefrontId, userId], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([storefrontId, userId, revokedAt])
+  @@index([expiresAt])
+  @@map("tbl_ec_customer_sessions")
+}
+
+// Extension only: legacyProductId joins tbl_Product_Master.Product_Id (BIGINT).
+// name is an ecommerce display name; original name, rates, tax, brand and group
+// remain in ERP. Profiles are shared; storefront publication/pricing is separate.
+model Product {
+  id              String              @id @default(cuid()) @db.NVarChar(100)
+  legacyProductId BigInt              @unique
+  slug            String              @unique @db.NVarChar(200)
+  name            String              @db.NVarChar(200)
+  description     String?             @db.NVarChar(4000)
+  sweet           Float
+  hot             Float
+  salt            Float
+  umami           Float
+  strength        Float
+  caloriesPer100g Float
+  flavours        ProductFlavour[]
+  listings        StorefrontProduct[]
+
+  @@map("tbl_ec_product_profiles")
+}
+
+model StorefrontProduct {
+  storefrontId        String               @db.NVarChar(100)
+  productId           String               @db.NVarChar(100)
+  slug                String               @db.NVarChar(200)
+  isPublished         Boolean              @default(false)
+  displayOrder        Int                  @default(0)
+  priceOverride       Decimal?             @db.Decimal(18, 2)
+  storefront          Storefront           @relation(fields: [storefrontId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  product             Product              @relation(fields: [productId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  orderItems          OrderItem[]
+  fusionItems         FusionItem[]
+  comboItems          ComboItem[]
+  purchasedComponents OrderItemComponent[]
+
+  @@id([storefrontId, productId])
+  @@unique([storefrontId, slug])
+  @@index([productId])
+  @@map("tbl_ec_storefront_products")
+}
+
+// A merchant-defined bundle displayed and priced as one storefront item.
+model Combo {
+  id           String      @id @default(cuid()) @db.NVarChar(100)
+  storefrontId String      @db.NVarChar(100)
+  slug         String      @db.NVarChar(200)
+  name         String      @db.NVarChar(200)
+  description  String?     @db.NVarChar(2000)
+  imageUrl     String?     @db.NVarChar(1000)
+  // The authoritative WEBSITE selling price for ONE whole combo.
+  price        Decimal     @db.Decimal(18, 2)
+  currency     String      @default("INR") @db.Char(3)
+  isPublished  Boolean     @default(false)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  storefront   Storefront  @relation(fields: [storefrontId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  items        ComboItem[]
+  orderItems   OrderItem[]
+
+  @@unique([id, storefrontId])
+  @@unique([storefrontId, slug])
+  @@map("tbl_ec_combos")
+}
+
+model ComboItem {
+  comboId          String            @db.NVarChar(100)
+  storefrontId     String            @db.NVarChar(100)
+  productId        String            @db.NVarChar(100)
+  quantity         Int               @default(1)
+  // Edible grams PER component unit; quantity=2, gramsPerUnit=50 means 100g.
+  gramsPerUnit     Float
+  // Relative share of the TOTAL component line within one combo, not per pack.
+  // Used only for ERP/refund allocation; never added to Combo.price.
+  allocationWeight Decimal           @default(1) @db.Decimal(18, 6)
+  displayOrder     Int               @default(0)
+  combo            Combo             @relation(fields: [comboId, storefrontId], references: [id, storefrontId], onDelete: NoAction, onUpdate: NoAction)
+  listing          StorefrontProduct @relation(fields: [storefrontId, productId], references: [storefrontId, productId], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([comboId, productId])
+  @@index([comboId, storefrontId])
+  @@index([storefrontId, productId])
+  @@map("tbl_ec_combo_items")
+}
+
+model Flavour {
+  id       String           @id @default(cuid()) @db.NVarChar(100)
+  name     String           @unique @db.NVarChar(200)
+  products ProductFlavour[]
+
+  @@map("tbl_ec_flavours")
+}
+
+model ProductFlavour {
+  productId String  @db.NVarChar(100)
+  flavourId String  @db.NVarChar(100)
+  score     Float
+  product   Product @relation(fields: [productId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  flavour   Flavour @relation(fields: [flavourId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([productId, flavourId])
+  @@index([flavourId])
+  @@map("tbl_ec_product_flavours")
+}
+
+model Order {
+  id           String             @id @default(cuid()) @db.NVarChar(100)
+  storefrontId String             @db.NVarChar(100)
+  userId       String             @db.NVarChar(100)
+  status       String             @default("PENDING") @db.VarChar(30)
+  currency     String             @default("INR") @db.Char(3)
+  createdAt    DateTime           @default(now())
+  storefront   Storefront         @relation(fields: [storefrontId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  customer     StorefrontCustomer @relation(fields: [storefrontId, userId], references: [storefrontId, userId], onDelete: NoAction, onUpdate: NoAction)
+  items        OrderItem[]
+  erpLink      OrderErpLink?
+  submission   OrderSubmission?
+
+  @@unique([id, storefrontId])
+  @@unique([id, storefrontId, userId])
+  @@index([storefrontId, userId, createdAt])
+  @@index([storefrontId, userId, createdAt, id])
+  @@index([storefrontId, userId, status])
+  @@map("tbl_ec_orders")
+}
+
+// REQUIRED for every placed ecommerce order; absent only while an order is a draft.
+// Header and billing lines remain in the existing WhatsApp sales tables.
+model OrderErpLink {
+  orderId          String             @id @db.NVarChar(100)
+  storefrontId     String             @db.NVarChar(100)
+  legacyPreOrderId BigInt             @unique
+  linkedAt         DateTime           @default(now())
+  order            Order              @relation(fields: [orderId, storefrontId], references: [id, storefrontId], onDelete: NoAction, onUpdate: NoAction)
+  lines            OrderErpLineLink[]
+
+  @@unique([orderId, storefrontId])
+  @@map("tbl_ec_order_erp_links")
+}
+
+// Logical join to stock rows on (legacyPreOrderId from parent, legacySNo).
+// One combo order line expands into component stock rows; single product lines
+// have componentId=null. Do not aggregate separate purchased lines into one ERP row.
+model OrderErpLineLink {
+  id           String              @id @default(cuid()) @db.NVarChar(100)
+  orderId      String              @db.NVarChar(100)
+  storefrontId String              @db.NVarChar(100)
+  orderItemId  String              @db.NVarChar(100)
+  componentId  String?             @db.NVarChar(100)
+  legacySNo    Int
+  erpOrder     OrderErpLink        @relation(fields: [orderId, storefrontId], references: [orderId, storefrontId], onDelete: NoAction, onUpdate: NoAction)
+  orderItem    OrderItem           @relation(fields: [orderItemId, orderId, storefrontId], references: [id, orderId, storefrontId], onDelete: NoAction, onUpdate: NoAction)
+  component    OrderItemComponent? @relation(fields: [componentId, orderItemId, storefrontId], references: [id, orderItemId, storefrontId], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([orderId, legacySNo])
+  @@index([orderItemId, orderId, storefrontId])
+  @@index([componentId, orderItemId, storefrontId])
+  @@map("tbl_ec_order_erp_line_links")
+}
+
+model OrderItem {
+  id           String               @id @default(cuid()) @db.NVarChar(100)
+  storefrontId String               @db.NVarChar(100)
+  orderId      String               @db.NVarChar(100)
+  productId    String?              @db.NVarChar(100)
+  comboId      String?              @db.NVarChar(100)
+  quantity     Int                  @default(1)
+  // Immutable purchase snapshots; monetary totals/taxes belong to checkout.
+  productName  String               @db.NVarChar(200)
+  unitPrice    Decimal              @db.Decimal(18, 2)
+  order        Order                @relation(fields: [orderId, storefrontId], references: [id, storefrontId], onDelete: NoAction, onUpdate: NoAction)
+  listing      StorefrontProduct?   @relation(fields: [storefrontId, productId], references: [storefrontId, productId], onDelete: NoAction, onUpdate: NoAction)
+  combo        Combo?               @relation(fields: [comboId, storefrontId], references: [id, storefrontId], onDelete: NoAction, onUpdate: NoAction)
+  components   OrderItemComponent[]
+  review       Review?
+  erpLines     OrderErpLineLink[]
+
+  @@unique([id, storefrontId])
+  @@unique([id, orderId, storefrontId])
+  @@index([orderId, storefrontId])
+  @@index([storefrontId, productId])
+  @@index([comboId, storefrontId])
+  @@map("tbl_ec_order_items")
+}
+
+// Immutable contents of ONE purchased bundle, independent of later combo edits.
+// Parent OrderItem.quantity multiplies these quantities for fulfillment.
+model OrderItemComponent {
+  id                      String             @id @default(cuid()) @db.NVarChar(100)
+  orderItemId             String             @db.NVarChar(100)
+  storefrontId            String             @db.NVarChar(100)
+  productId               String             @db.NVarChar(100)
+  productName             String             @db.NVarChar(200)
+  quantity                Int
+  gramsPerUnit            Float
+  // Immutable share of the charged price of ONE combo. Component shares must
+  // sum exactly to the parent OrderItem.unitPrice, including penny allocation.
+  allocatedAmountPerCombo Decimal            @db.Decimal(18, 2)
+  // Serialized ProductProfile, including named flavours, validated at checkout.
+  profileJson             String             @db.NVarChar(Max)
+  orderItem               OrderItem          @relation(fields: [orderItemId, storefrontId], references: [id, storefrontId], onDelete: NoAction, onUpdate: NoAction)
+  listing                 StorefrontProduct  @relation(fields: [storefrontId, productId], references: [storefrontId, productId], onDelete: NoAction, onUpdate: NoAction)
+  erpLines                OrderErpLineLink[]
+
+  @@unique([orderItemId, productId])
+  @@unique([id, orderItemId, storefrontId])
+  @@index([orderItemId, storefrontId])
+  @@index([storefrontId, productId])
+  @@map("tbl_ec_order_item_components")
+}
+
+model Review {
+  id          String    @id @default(cuid()) @db.NVarChar(100)
+  orderItemId String    @unique @db.NVarChar(100)
+  stars       Int
+  comment     String?   @db.NVarChar(2000)
+  updatedAt   DateTime  @updatedAt
+  orderItem   OrderItem @relation(fields: [orderItemId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("tbl_ec_reviews")
+}
+
+// Logical links to existing ERP delivery/product IDs; ERP tables stay unmanaged.
+model DeliveryReview {
+  id              String @id @default(cuid()) @db.NVarChar(100)
+  storefrontId    String @db.NVarChar(100)
+  userId          String @db.NVarChar(100)
+  deliveryId      BigInt
+  deliveryStockId BigInt
+  legacyProductId Int
+  stars           Int
+  comment         String? @db.NVarChar(2000)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  customer        StorefrontCustomer @relation(fields: [storefrontId, userId], references: [storefrontId, userId], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([storefrontId, userId, deliveryStockId])
+  @@index([legacyProductId])
+  @@map("tbl_ec_delivery_reviews")
+}
+
+model Fusion {
+  id           String             @id @default(cuid()) @db.NVarChar(100)
+  storefrontId String             @db.NVarChar(100)
+  userId       String             @db.NVarChar(100)
+  name         String             @db.NVarChar(200)
+  createdAt    DateTime           @default(now())
+  storefront   Storefront         @relation(fields: [storefrontId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  customer     StorefrontCustomer @relation(fields: [storefrontId, userId], references: [storefrontId, userId], onDelete: NoAction, onUpdate: NoAction)
+  items        FusionItem[]
+
+  @@unique([id, storefrontId])
+  @@index([storefrontId, userId, createdAt])
+  @@index([storefrontId, userId, createdAt, id])
+  @@map("tbl_ec_fusions")
+}
+
+model FusionItem {
+  fusionId     String            @db.NVarChar(100)
+  storefrontId String            @db.NVarChar(100)
+  productId    String            @db.NVarChar(100)
+  grams        Float
+  isBase       Boolean           @default(false)
+  fusion       Fusion            @relation(fields: [fusionId, storefrontId], references: [id, storefrontId], onDelete: NoAction, onUpdate: NoAction)
+  listing      StorefrontProduct @relation(fields: [storefrontId, productId], references: [storefrontId, productId], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([fusionId, productId])
+  @@index([fusionId, storefrontId])
+  @@index([storefrontId, productId])
+  @@map("tbl_ec_fusion_items")
+}
+
+// Explicitly entered brand preferences; never overwrite calculated estimates.
+model CustomerPreference {
+  storefrontId String @db.NVarChar(100)
+  userId String @db.NVarChar(100)
+  legacyBrandId Int
+  sweet Float?
+  hot Float?
+  salt Float?
+  umami Float?
+  strength Float?
+  healthNotes String? @db.NVarChar(2000)
+  updatedAt DateTime @updatedAt
+  membership StorefrontCustomer @relation(fields: [storefrontId, userId], references: [storefrontId, userId], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([storefrontId, userId, legacyBrandId])
+  @@map("tbl_ec_customer_preferences")
+}
+
+// Durable submission idempotency. Only an ERP adapter may acknowledge placement.
+model OrderSubmission {
+  id String @id @default(cuid()) @db.NVarChar(100)
+  orderId String @unique @db.NVarChar(100)
+  storefrontId String @db.NVarChar(100)
+  userId String @db.NVarChar(100)
+  requestKey String @db.VarChar(100)
+  payloadDigest String @db.Char(64)
+  quoteId String @unique @db.NVarChar(100)
+  createdAt DateTime @default(now())
+  order Order @relation(fields: [orderId, storefrontId, userId], references: [id, storefrontId, userId], onDelete: NoAction, onUpdate: NoAction)
+  quote CheckoutQuote @relation(fields: [quoteId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([storefrontId, userId, requestKey])
+  @@unique([orderId, storefrontId, userId])
+  @@map("tbl_ec_order_submissions")
+}
+
+model CheckoutQuote {
+  id String @id @default(cuid()) @db.NVarChar(100)
+  storefrontId String @db.NVarChar(100)
+  userId String @db.NVarChar(100)
+  currency String @default("INR") @db.Char(3)
+  subtotal Decimal @db.Decimal(18, 2)
+  payloadJson String @db.NVarChar(Max)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  membership StorefrontCustomer @relation(fields: [storefrontId, userId], references: [storefrontId, userId], onDelete: NoAction, onUpdate: NoAction)
+  submission OrderSubmission?
+
+  @@index([expiresAt])
+  @@map("tbl_ec_checkout_quotes")
+}
+
+// Transactional outbox; leased workers deliver each immutable order request.
+model OutboxTask {
+  id String @id @default(cuid()) @db.NVarChar(100)
+  kind String @db.VarChar(40)
+  aggregateId String @db.NVarChar(100)
+  payloadJson String @db.NVarChar(Max)
+  state String @default("PENDING") @db.VarChar(20)
+  attempts Int @default(0)
+  availableAt DateTime @default(now())
+  leaseToken String? @db.VarChar(64)
+  leaseExpiresAt DateTime?
+  lastErrorCode String? @db.VarChar(60)
+  createdAt DateTime @default(now())
+  completedAt DateTime?
+
+  @@unique([kind, aggregateId])
+  @@index([state, availableAt, createdAt])
+  @@map("tbl_ec_outbox_tasks")
+}
