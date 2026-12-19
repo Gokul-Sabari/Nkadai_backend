@@ -1,5 +1,9 @@
 # express-ts-api
 
+Normal ERP product, description, taste/flavour, fusion, profile and order APIs: [parameter guide with full request examples](docs/erp-api-parameters.md), [Postman collection](docs/nkadai-erp.postman_collection.json), and [OpenAPI export](docs/erp-openapi.json). Swagger is at `/docs`. Customer routes use `bearerAuth`; normal admin routes use `adminAuth` with backend `ADMIN_API_TOKEN`.
+
+Shopify order integration: [configuration, deployment, backfill and required ERP upsert contract](docs/shopify-sync.md).
+
 Current v2 implementation: [scalable backend, all APIs, additive migrations, seed procedure and ERP worker contract](docs/scalable-backend.md). New code adds brand preferences, curated catalogue administration, expiring subtotal quotes and durable idempotent order requests. ERP placement requires a configured gateway. TLS certificate validation blocked the configured database connection during implementation; migration/seed execution is pending. Earlier design notes below describe the original scope; the v2 guide is authoritative for current features.
 
 Combo pricing: the website charges `Combo.price` once per combo. Purchased component allocations are stored separately for ERP billing and must total the charged price exactly. See [one-price combo table design and examples](docs/combo-pricing.md). The previously generated PDF predates these allocation columns; the linked design and Prisma schema are current.
@@ -60,3 +64,17 @@ Then set `dev` as the default branch in repository settings.
 2. In each, add secrets `SSH_HOST`, `SSH_USER`, `SSH_KEY`, `SSH_KNOWN_HOSTS` and variable `APP_PORT` (different per environment on a shared server, e.g. 3001, 3002, 3000).
 3. Log the server in to `ghcr.io` if the image is private.
 4. Add the repository variable `DEPLOY_ENABLED=true`.
+
+### Product master catalogue
+
+`GET /api/products` reads active products directly from `dbo.tbl_Product_Master`, without login, storefront selection, ecommerce profiles or publication setup. Use `?brandId=7&limit=30` to browse a brand and pass the returned `nextCursor` for the next page. Responses include product code, name, ERP rate, brand and product group IDs/names. Duplicate master product IDs are omitted. Prices and BIGINT IDs are strings.
+
+`GET /api/products/123` opens the ERP product with `Product_Id=123`. These IDs identify ERP products; checkout and recipes still require published ecommerce product IDs. Combos and flavours continue to use the single active shop automatically.
+
+Product list and numeric detail responses now include **every original `tbl_Product_Master` column**, preserving SQL column names, alongside the existing aliases. LEFT JOIN mappings:
+
+- `Pack_Id` ? `tbl_Pack_Master.Pack_Id`: `packName`, `packCompanyId`.
+- `Pos_Brand_Id` ? `tbl_POS_Brand.POS_Brand_Id`: `posBrandName`.
+- Existing brand and product group names remain included.
+
+Use `GET /api/products?brandId=7&packId=2&posBrandId=3&limit=30`. Filters are optional and combine with AND. Keep filters unchanged when continuing with `cursor`. Missing/duplicate master matches produce null joined fields without dropping products or multiplying pages. Original BIGINT and DECIMAL columns serialize as strings, datetime columns as ISO 8601, and SQL nulls remain null. `GET /api/admin/erp/products` returns the same fields and supports the same filters, with administrator authentication.

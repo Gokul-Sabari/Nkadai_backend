@@ -55,14 +55,30 @@ fusionRoutes.get('/me/creations/:id', async (req, res) => {
   res.json(fusion);
 });
 
+fusionRoutes.post('/me/creations/preview', async (req, res) => {
+  const input = recipeInput.parse(req.body);
+  const session = await authenticate(req, res);
+  if (!session) return;
+  const products = await getDb().product.findMany({ where: { id: { in: input.items.map(item => item.productId) },
+    listings: { some: { storefrontId: session.storefrontId, isPublished: true, storefront: { isActive: true } } },
+  }, include: productInclude });
+  if (products.length !== input.items.length) { res.status(404).json({ error: 'Published ingredient not found' }); return; }
+  const preference = await loadCustomerProfile(session.storefrontId, session.userId);
+  res.json(fusionProfile(input.items.map(item => ({ grams: item.grams, product: products.find(p => p.id === item.productId)! })), preference.profile));
+});
+
 for (const method of ['post', 'put'] as const) {
   fusionRoutes[method](method === 'post' ? '/me/creations' : '/me/creations/:id', async (req, res) => {
     const input = recipeInput.parse(req.body);
     const fusionId = method === 'put' ? id.parse((req.params as Record<string, string>).id) : undefined;
     const session = await authenticate(req, res);
     if (!session) return;
+    if (fusionId && !await getDb().fusion.findFirst({ where: { id: fusionId, storefrontId: session.storefrontId, userId: session.userId } })) {
+      res.status(404).json({ error: 'Creation not found' }); return;
+    }
     const products = await getDb().product.findMany({ where: { id: { in: input.items.map(item => item.productId) }, listings: { some: { storefrontId: session.storefrontId, isPublished: true } } }, include: productInclude });
     if (products.length !== input.items.length) { res.status(404).json({ error: 'Published ingredient not found' }); return; }
+    const preference = await loadCustomerProfile(session.storefrontId, session.userId);
     const fusion = await getDb().$transaction(async tx => {
       const scope = { storefrontId: session.storefrontId, userId: session.userId };
       if (fusionId) {
@@ -76,7 +92,22 @@ for (const method of ['post', 'put'] as const) {
     }, { isolationLevel: 'Serializable' });
     if (!fusion) { res.status(404).json({ error: 'Creation not found' }); return; }
     res.status(method === 'post' ? 201 : 200).json({ fusion,
-      calculation: fusionProfile(input.items.map(item => ({ grams: item.grams, product: products.find(p => p.id === item.productId)! }))) });
+      calculation: fusionProfile(input.items.map(item => ({ grams: item.grams, product: products.find(p => p.id === item.productId)! })), preference.profile) });
   });
 }
+
+fusionRoutes.delete('/me/creations/:id', async (req, res) => {
+  const fusionId = id.parse(req.params.id);
+  const session = await authenticate(req, res);
+  if (!session) return;
+  const deleted = await getDb().$transaction(async tx => {
+    const where = { id: fusionId, storefrontId: session.storefrontId, userId: session.userId };
+    if (!await tx.fusion.findFirst({ where })) return false;
+    await tx.fusionItem.deleteMany({ where: { fusionId, storefrontId: session.storefrontId } });
+    await tx.fusion.delete({ where: { id: fusionId } });
+    return true;
+  }, { isolationLevel: 'Serializable' });
+  if (!deleted) { res.status(404).json({ error: 'Creation not found' }); return; }
+  res.status(204).end();
+});
 

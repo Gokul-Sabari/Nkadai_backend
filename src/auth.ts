@@ -18,6 +18,15 @@ export function otpDigest(id: string, store: string, phone: string, code: string
 }
 
 async function storeFor(req: Request) {
+  if (process.env.CUSTOMER_AUTH_SCOPE === 'single') {
+    const store = await getDb().storefront.upsert({
+      where: { slug: 'customer-accounts' },
+      create: { slug: 'customer-accounts', name: 'Customer accounts', isActive: true },
+      update: {},
+      select: { id: true, isActive: true },
+    });
+    return store.isActive ? { storefrontId: store.id } : null;
+  }
   return getDb().storefrontDomain.findFirst({ where: {
     hostname: req.hostname.toLowerCase(), isActive: true, verifiedAt: { not: null }, storefront: { isActive: true },
   } });

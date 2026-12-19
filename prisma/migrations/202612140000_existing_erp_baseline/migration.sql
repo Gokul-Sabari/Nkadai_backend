@@ -1,0 +1,3 @@
+-- Existing ERP tables are externally managed and intentionally absent from Prisma.
+-- Empty baseline permits deploying the additive ecommerce migrations to an
+-- existing ERP database without treating any missing application table as created.
