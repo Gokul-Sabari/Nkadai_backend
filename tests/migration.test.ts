@@ -29,11 +29,11 @@ describe('ERP preservation', () => {
       expect(to).toBe(`tbl_${from.split('.').at(-1)}`);
     }
     const mapped = [...read('schema.prisma').matchAll(/@@map\("([^"]+)"\)/g)].map(match => match[1]);
-    expect(mapped).toHaveLength(28);
+    expect(mapped).toHaveLength(29);
     const renamed = new Set(renames.map(([, to]) => to));
     // Tables introduced after the rename migration are created under their final names.
-    const shopifySql = read('migrations/202612170001_shopify_sync/migration.sql');
-    const created = new Set([...shopifySql.matchAll(/CREATE TABLE\s+\[dbo\]\.\[([^\]]+)\]/gi)].map(match => match[1]));
+    const laterSql = read('migrations/202612170001_shopify_sync/migration.sql') + read('migrations/202612190001_delivery_reviews/migration.sql');
+    const created = new Set([...laterSql.matchAll(/CREATE TABLE\s+\[dbo\]\.\[([^\]]+)\]/gi)].map(match => match[1]));
     expect(mapped.every(name => name.startsWith('tbl_ec_') && (renamed.has(name) || created.has(name)))).toBe(true);
   });
 });

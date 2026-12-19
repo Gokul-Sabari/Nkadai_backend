@@ -42,6 +42,16 @@ const comboFacts = { type: 'object', additionalProperties: false, required: ['sl
 } };
 
 export const modulePaths = {
+  '/api/me/deliveries': { get: { security, summary: 'List purchased ERP delivery invoices with stock items and your reviews',
+    description: 'Matches the signed-in customer verified WhatsApp number to every matching retailer ID. Reads delivery headers and stock rows where Delivery_Order_Id = Do_Id. Adds retailerName/retailerCode, branchName/branchCode, voucherTypeName, deliveryPersonName, deliveryStatusName and cancelStatusName. Stock items include productName/productCode/productDescription, image fields, brandName, productGroupName, packName, posBrandName, godownName and unit names. Master joins retain historical purchases; missing or ambiguous matches return null. No storefront query is needed. Each stock item has a string id (DO_St_Id), productId (Item_Id), and review. Empty history returns an empty items array.', parameters: pagination, responses } },
+  '/api/me/deliveries/{id}': { get: { security, summary: 'Read one owned delivery invoice, stock details and master names', parameters: [path('id')], responses } },
+  '/api/me/delivery-items/{stockId}/review': Object.fromEntries(['post', 'put'].map(method => [method, {
+    security, summary: 'Create or update your review of a purchased delivery product', parameters: [path('stockId')],
+    description: 'Use the stock item id from GET /api/me/deliveries. Each item exposes canReview and reviewEligibilityReason. Product and invoice IDs are derived from ERP, never supplied by the caller. Requires positive billed quantity and the configured eligible delivery/cancellation status codes. One review per customer and stock item; repeating the request updates it. Review writes require REVIEW_DELIVERY_STATUS and REVIEW_ACTIVE_CANCEL_STATUS. Returns 404 for an unowned or missing purchase; 409 with an eligibility reason for an owned item that is pending delivery, uncompleted or invalid.',
+    requestBody: request({ type: 'object', required: ['stars'], additionalProperties: false, properties: {
+      stars: { type: 'integer', minimum: 1, maximum: 5 }, comment: { type: 'string', maxLength: 2000 },
+    }, example: { stars: 5, comment: 'Good product' } }), responses,
+  }])),
   '/api/storefronts': { get: { summary: 'Find active storefront IDs, including Nkadai', parameters: [
     { name: 'slug', in: 'query', schema: { type: 'string', example: 'nkadai', maxLength: 100 } }, ...catalogPagination,
   ], responses: { ...responses, '200': catalogPage('Active storefront identifiers and names', { type: 'object', properties: { id, slug: id, name: { type: 'string' } } }) } } },
@@ -81,7 +91,7 @@ export const modulePaths = {
     ] } } },
   }), responses: { ...responses, '201': json('Quote created') } } },
   '/api/me/orders': {
-    get: { security, summary: 'List owned orders; prefer cursor pagination', parameters: pagination, responses },
+    get: { security, summary: 'List ERP sales orders and stock details by verified retailer WhatsApp number', description: 'Matches the signed-in customer phone to tbl_Retailers_Master.Whatsapp, allowing international prefixes and punctuation. Verified +91 mobile numbers also match Indian 10-digit and 0-prefixed retailer numbers. Returns tbl_Sales_Order_Gen_Info headers with nested stock items from tbl_Sales_Order_Stock_Info. No match returns an empty list. Supports page or cursor pagination.', parameters: pagination, responses },
     post: { security, summary: 'Queue an order request atomically; 202 is not confirmation of ERP placement or payment', parameters: [{ name: 'Idempotency-Key', in: 'header', required: true, schema: { type: 'string', minLength: 16, maxLength: 100 } }],
       requestBody: request({ type: 'object', required: ['quoteId','shippingAddress'], additionalProperties: false, properties: { quoteId: id, shippingAddress: { type: 'string', minLength: 10, maxLength: 2000 } } }),
       responses: { ...responses, '202': json('Order request and outbox task persisted'), '200': json('Idempotent replay of existing request') },
